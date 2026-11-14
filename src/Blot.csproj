@@ -1,0 +1,154 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Blot</AssemblyName>
+    <RootNamespace>Blot</RootNamespace>
+    <Version>0.3.0</Version>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>CS0436;NU1701;CS0618</NoWarn>
+
+    <!-- Override on other machines: dotnet build -p:VALHEIM_INSTALL="D:\Games\Valheim" -->
+    <VALHEIM_INSTALL Condition=" '$(VALHEIM_INSTALL)' == '' ">C:\Program Files (x86)\Steam\steamapps\common\Valheim</VALHEIM_INSTALL>
+    <ManagedDir>$(VALHEIM_INSTALL)\valheim_Data\Managed</ManagedDir>
+    <!-- Test client: the Gale profile "TG Mods Only". -->
+    <TEST_PROFILE_DIR Condition=" '$(TEST_PROFILE_DIR)' == '' ">$(APPDATA)\com.kesomannen.gale\valheim\profiles\TG Mods Only</TEST_PROFILE_DIR>
+    <TestProfileInstallDir>$(TEST_PROFILE_DIR)\BepInEx\plugins\TaegukGaming-Blot</TestProfileInstallDir>
+    <!-- The modded TEST server. -->
+    <TEST_SERVER_DIR Condition=" '$(TEST_SERVER_DIR)' == '' ">C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated modded test server</TEST_SERVER_DIR>
+    <TestServerInstallDir>$(TEST_SERVER_DIR)\BepInEx\plugins\TaegukGaming-Blot</TestServerInstallDir>
+    <!-- BepInEx core + Jotunn + YamlDotNet come from the test profile (the mod managers keep
+         their own BepInEx; the game install has none). -->
+    <BepInExDir>$(TEST_PROFILE_DIR)\BepInEx</BepInExDir>
+    <!-- No such profile on this machine: take them from the test server instead. -->
+    <BepInExDir Condition="!Exists('$(BepInExDir)\core\BepInEx.dll')">$(TEST_SERVER_DIR)\BepInEx</BepInExDir>
+    <ThunderstorePackageDir>$(MSBuildProjectDirectory)\..\Thunderstore files\Blot</ThunderstorePackageDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.2" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="assembly_valheim">
+      <HintPath>$(ManagedDir)\assembly_valheim.dll</HintPath>
+      <Private>false</Private>
+      <Publicize>true</Publicize>
+    </Reference>
+    <Reference Include="assembly_utils">
+      <HintPath>$(ManagedDir)\assembly_utils.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="assembly_guiutils">
+      <HintPath>$(ManagedDir)\assembly_guiutils.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SoftReferenceableAssets">
+      <HintPath>$(ManagedDir)\SoftReferenceableAssets.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="gui_framework">
+      <HintPath>$(ManagedDir)\gui_framework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Splatform">
+      <HintPath>$(ManagedDir)\Splatform.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(ManagedDir)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>$(ManagedDir)\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(ManagedDir)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(ManagedDir)\UnityEngine.AssetBundleModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(ManagedDir)\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>$(ManagedDir)\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(ManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule">
+      <HintPath>$(ManagedDir)\UnityEngine.UnityWebRequestModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>$(ManagedDir)\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExDir)\core\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(BepInExDir)\core\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Jotunn">
+      <HintPath>$(BepInExDir)\plugins\ValheimModding-Jotunn\Jotunn.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="YamlDotNet">
+      <HintPath>$(BepInExDir)\plugins\ValheimModding-YamlDotNet\YamlDotNet.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- BlotPlugin.Version must match <Version>: BepInEx and the mod managers show that one. -->
+  <Target Name="VerifyPluginVersion" BeforeTargets="Build">
+    <PropertyGroup>
+      <_PluginSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\BlotPlugin.cs'))</_PluginSource>
+      <_ExpectedVersionConst>Version = "$(Version)"</_ExpectedVersionConst>
+    </PropertyGroup>
+    <Error Condition="!$(_PluginSource.Contains('$(_ExpectedVersionConst)'))"
+           Text="BlotPlugin.cs does not declare [$(_ExpectedVersionConst)]; set it to match &lt;Version&gt; $(Version)." />
+  </Target>
+
+  <!-- Deploy to the two TEST installs. Gale hard-links one cached copy of a mod into every
+       profile, and MSBuild's Copy writes through a hard link, so every destination file is
+       deleted first: a deploy then only ever touches its own folder. -->
+  <Target Name="DeployToTestInstalls" AfterTargets="Build">
+    <MakeDir Directories="$(TestProfileInstallDir)" Condition="Exists('$(TEST_PROFILE_DIR)')" />
+    <Delete Files="$(TestProfileInstallDir)\Blot.dll" Condition="Exists('$(TEST_PROFILE_DIR)')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TestProfileInstallDir)" Condition="Exists('$(TEST_PROFILE_DIR)')" />
+    <Message Importance="high" Text="[Blot] DLL copied to test client: $(TestProfileInstallDir)" Condition="Exists('$(TEST_PROFILE_DIR)')" />
+
+    <MakeDir Directories="$(TestServerInstallDir)" Condition="Exists('$(TEST_SERVER_DIR)\BepInEx\plugins')" />
+    <Delete Files="$(TestServerInstallDir)\Blot.dll" Condition="Exists('$(TEST_SERVER_DIR)\BepInEx\plugins')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TestServerInstallDir)" Condition="Exists('$(TEST_SERVER_DIR)\BepInEx\plugins')" />
+    <Message Importance="high" Text="[Blot] DLL copied to test server: $(TestServerInstallDir)" Condition="Exists('$(TEST_SERVER_DIR)\BepInEx\plugins')" />
+  </Target>
+
+  <Target Name="DeployToThunderstorePackage" AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Release' And Exists('$(ThunderstorePackageDir)')">
+    <Delete Files="$(ThunderstorePackageDir)\Blot.dll" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ThunderstorePackageDir)" />
+  </Target>
+
+</Project>

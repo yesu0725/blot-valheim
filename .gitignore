@@ -1,0 +1,20 @@
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+
+# Build output (obj/ holds a publicized copy of the game's assembly - never commit it)
+bin/
+obj/
+*.pdb
+
+# Thunderstore packaged zips (the manifest, DLL, readme, changelog and icon are tracked)
+Thunderstore files/**/*.zip
+
+# Claude Code worktrees
+.claude/worktrees/
+
+# OS
+.DS_Store
+Thumbs.db
