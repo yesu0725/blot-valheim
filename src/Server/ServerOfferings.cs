@@ -109,7 +109,7 @@ namespace Blot
                         line.Why = def.Kind;
                     }
                 }
-                else if (prefab.StartsWith("Trophy", StringComparison.Ordinal))
+                else if (Tables.Offerings.DefaultTrophyPoints > 0 && prefab.StartsWith("Trophy", StringComparison.Ordinal))
                 {
                     points = Tables.Offerings.DefaultTrophyPoints * stack;
                     line.Why = "trophy";

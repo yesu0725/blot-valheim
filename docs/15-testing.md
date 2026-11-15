@@ -1,4 +1,4 @@
-# 15 — In-game test checklist (v0.3.0)
+# 15 — In-game test checklist (v0.3.1)
 
 Everything runs on a **copy** of a world. Tick each line as it passes and note the game build.
 **Where:** the dedicated modded test server + a Gale test profile (every `dotnet build` in
@@ -17,10 +17,27 @@ the pair. Section 0b is for a world that ran Blót 0.2.x.
       (`allowUnlisted: false`). Add `com.taeguk.valheim.blot|<sha256 of Blot.dll>` and replace the
       ServerGuard line with the current build's hash, or the client is refused. Every rebuild
       changes the hash.
-- [ ] Both logs: `Blot 0.3.0 loaded`. No `ValueTuple`, `MissingMethodException`,
+- [ ] Both logs: `Blot 0.3.1 loaded`. No `ValueTuple`, `MissingMethodException`,
       `TypeLoadException` or Harmony errors.
 - [ ] Server log: `Blot server active: world ..., pool N, offered N`.
-- [ ] `BepInEx/config/Blot/offerings.yaml`, `blessings.yaml` and `Blot/<worldUid>/state.yaml` exist.
+- [ ] On the **server**: `BepInEx/config/Blot/offerings.yaml`, `blessings.yaml` and
+      `Blot/<worldUid>/state.yaml` exist. Server log: `offerings.yaml loaded: 82 items` (or
+      `upgraded to the full list (+59 items)` for a 0.3.0 file, which is rewritten with comments).
+- [ ] On a **client that only joined the server**, a fresh profile gets no `config/Blot/` folder.
+
+## 0a. Live offering list
+
+- [ ] Server: delete the `TrophyBoar` line in `offerings.yaml` and save. Within ~2 s the log says
+      `offerings.yaml loaded: 81 items`; burning a Boar Trophy scores 0 ("ignore").
+- [ ] Add `  Wood: { points: 2, kind: item }`, save; burning 3 Wood scores +6.
+- [ ] Break the file (remove a `}`), save: log, `blot log` and admin Discord show
+      `offerings.yaml has a mistake and was NOT loaded`; Wood still scores 2. Fix it again.
+- [ ] Edit the **client's** own `offerings.yaml` (e.g. Wood 50) and join the server: Wood still
+      scores 2.
+- [ ] Delete the server's `offerings.yaml`: within ~2 s it is written again with the defaults.
+- [ ] Host a local world on the client: the client's own list and a separate
+      `config/Blot/<localWorldUid>/` record are used; then join the server: `/blot me` shows the
+      server's numbers, not the local world's.
 - [ ] A client without Blót, or with 0.2.x, is refused by Jotunn's version check.
 
 ## 0b. Upgrading a world that ran 0.2.x

@@ -1,3 +1,17 @@
+## 0.3.1 (2026-11-15)
+
+- **The offering list is now a file you can edit live.** `offerings.yaml` lists every item
+  that scores and its points, every creature trophy included. Add, remove or re-price items
+  any time: the server picks up the saved file within a few seconds, with no restart and no
+  command. `blessings.yaml` works the same way.
+- A file with a mistake in it is ignored: the server keeps the last good list and reports the
+  error in its log, in `blot log` and on the admin Discord channel.
+- On a dedicated server only the server's list counts. Players' games no longer create these
+  files just by joining a server; a player's own copy is only used for worlds they host.
+- Trophies from other mods no longer score 1 point on their own: list them in
+  `offerings.yaml`, or set `defaultTrophyPoints: 1`. An existing `offerings.yaml` is upgraded
+  to the full list on the first start, so the game's own trophies score as before.
+
 ## 0.3.0 (2026-11-14)
 
 First public release.

@@ -23,7 +23,7 @@ namespace Blot
     {
         public const string Guid = "com.taeguk.valheim.blot";
         public const string ModName = "Blot";
-        public const string Version = "0.3.0";
+        public const string Version = "0.3.1";
 
         public static BlotPlugin Instance { get; private set; }
         public static ManualLogSource Log { get; private set; }
@@ -42,7 +42,8 @@ namespace Blot
             catch { IsHeadless = false; }
 
             BlotConfig.Bind(Config);
-            Tables.EnsureDefaults();
+            // offerings.yaml / blessings.yaml are loaded only when this machine runs a world
+            // (BlotServer.OnWorldLoaded): a player joining a server never reads its own copies.
 
             _harmony = new Harmony(Guid);
             _harmony.PatchAll(Assembly.GetExecutingAssembly());

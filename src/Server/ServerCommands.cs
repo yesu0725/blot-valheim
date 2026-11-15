@@ -78,7 +78,13 @@ namespace Blot
                     if (args.Count > 0 && args[0] == "cancel") return CancelVote();
                     return "Usage: blot vote cancel";
                 case "bless": return Bless(args);
-                case "reload": Tables.Reload(); MarkDirty(state: true); return "offerings.yaml and blessings.yaml reloaded.";
+                case "reload":
+                {
+                    var msgs = Tables.LoadAll();
+                    foreach (var m in msgs) if (m.Error) ReportTables(m);
+                    MarkDirty(state: true);
+                    return string.Join("\n", msgs.Select(m => m.Text));
+                }
                 case "log":
                 {
                     int n = args.Count > 0 && int.TryParse(args[0], out var k) ? Mathf.Clamp(k, 1, 40) : 15;

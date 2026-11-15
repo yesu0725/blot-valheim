@@ -4,6 +4,28 @@ Newest first. **v0.1.0 code written 2026-10-01**; first in-game test round 2026-
 **Ragnarök removed 2026-11-13 (v0.3.0)** — entries before that describe features that no longer
 exist.
 
+## 2026-11-15 — v0.3.1: live, server-authoritative offering list
+
+Owner: the mod should write a YAML with every item that can be sacrificed and its points,
+editable live; on a dedicated server the server's list is authoritative, and a player's local
+record must never be used on a server.
+
+- `offerings.yaml` now lists all 82 default offerings (the 59 one-point creature trophies were
+  previously covered by the `Trophy*` rule). `defaultTrophyPoints` defaults to 0 so removing a
+  line really stops it scoring; other mods' trophies must be listed (or the setting raised).
+- The server checks both table files every second and reloads one once its write time is
+  stable; a file with a mistake keeps the last good table and is reported (log, Blot log,
+  admin Discord). A deleted file is rewritten with the defaults. `blot reload` still exists.
+- The tables are loaded only when this machine runs a world (`OnWorldLoaded`), not at plugin
+  load: a client joining a server never writes or reads them. Scoring was already server-side
+  (the client only reports what burned).
+- Records were already per world (`config/Blot/<worldUid>/`, server-side only); the server now
+  also clears the world's state and contributions from memory at `ZNet.Shutdown`.
+- A 0.3.0 `offerings.yaml` is upgraded on first load (missing defaults added, 1 → 0 for
+  `defaultTrophyPoints`, file rewritten in the new commented format).
+- Verified outside the game with a harness calling `Tables` (first start, edit, broken file,
+  bad values, deleted file, 0.3.0 upgrade). Not yet tested in game.
+
 ## 2026-11-14 — GitHub wiki
 
 `wiki/` holds a player and admin wiki in GitHub-wiki form (15 pages + `_Sidebar.md`): offerings,
@@ -287,6 +309,7 @@ optional Restock "depletion score", the Start Temple class-choice panel is a pla
 | 2026-11-13 | The mod is named "Blót" | Owner |
 | 2026-09-27 | Three rites on one pool; performing any rite spends the whole pool (**superseded 2026-10-02**) | Owner |
 | 2026-10-02 | A rite spends only its cost from the pool | Owner |
+| 2026-11-15 | `offerings.yaml` lists every offering, reloads live, and is server-authoritative; unlisted trophies score 0 by default | Owner (default 0: design) |
 | 2026-11-14 | In-game blessing name stays "Blot Blessing" (not "Boon") | Owner |
 | 2026-10-02 | Finishers choose the next world's permanent blessing (one at a time, keep allowed) and difficulty at each Ragnarök | Owner |
 | 2026-10-02 | Choice by finisher vote, most votes wins, tie/no votes keeps; difficulty = Combat world modifier; Truce excluded by default | Design |

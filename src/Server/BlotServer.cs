@@ -42,10 +42,14 @@ namespace Blot
             DataDir = DirFor(WorldUid);
             Directory.CreateDirectory(DataDir);
 
+            // This world's own record: a fresh read every time a world starts, so a world the
+            // player hosts and a server they join never share points.
             State = YamlIO.Load<BlotState>(P("state.yaml"));
             Contrib = YamlIO.Load<ContributionsDoc>(P("contributions.yaml"));
             State.RitesAnnouncedReady.RemoveAll(n => !TryParseRite(n, out _));
             Active = true;
+
+            foreach (var m in Tables.LoadAll()) ReportTables(m);
 
             RollBackLegacyRewards();          // ServerBlessings.cs: 0.2.x permanent blessing / difficulty
             RestoreBlessingsAtBoot();         // ServerBlessings.cs
@@ -60,6 +64,24 @@ namespace Blot
             SaveAll();
             Active = false;
             ClearVote();
+            // Drop this world's record from memory: nothing of it may leak into the next session.
+            State = new BlotState();
+            Contrib = new ContributionsDoc();
+            DataDir = "";
+            WorldUid = 0;
+        }
+
+        // A table (re)load: always logged; mistakes also go to the Blot log and admin Discord.
+        public static void ReportTables(Tables.Message m)
+        {
+            if (m == null) return;
+            if (m.Error)
+            {
+                BlotPlugin.Log.LogError(m.Text);
+                AddLog(m.Text);
+                Discord.Admin(":warning: " + m.Text);
+            }
+            else BlotPlugin.Log.LogInfo(m.Text);
         }
 
         public static void SaveAll()
@@ -102,6 +124,17 @@ namespace Blot
                 TickBlessings(secs);      // ServerBlessings.cs
                 TickVote(secs);           // ServerRites.cs
                 TickJobs();               // ServerJobs.cs
+
+                var changed = Tables.CheckForChanges();          // live offerings.yaml / blessings.yaml
+                if (changed != null)
+                {
+                    foreach (var m in changed)
+                    {
+                        ReportTables(m);
+                        if (!m.Error) AddLog(m.Text);
+                    }
+                    MarkDirty(state: true);
+                }
             }
 
             if (_saveTimer >= 5f)

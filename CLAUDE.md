@@ -7,7 +7,7 @@ part you are working on.
 
 | Item | Value |
 |---|---|
-| **Status** | **v0.3.0** (2026-11-13): Ragnarök and everything tied to it removed (Heritage Stone, finishers, kits, titles, finishers' choice) — not yet tested in game |
+| **Status** | **v0.3.1** (2026-11-15): live, server-authoritative `offerings.yaml` with the full list. v0.3.0 (2026-11-13) removed Ragnarök and everything tied to it. Neither tested in game yet |
 | **Name** | Blót (Norse sacrificial feast). Was "Blót — Cycle of Ragnarök" until 0.3.0; the folder keeps the old name |
 | **GUID** | `com.taeguk.valheim.blot` (assembly `Blot.dll`, plugin class `Blot.BlotPlugin`) |
 | **Stack** | BepInEx 5, HarmonyX, Jotunn, BepInEx.AssemblyPublicizer, net48 — same as the sibling mods |
@@ -58,7 +58,7 @@ There is no cycle, world reset or Ragnarök (removed 2026-11-13, see the develop
 | `Blot.csproj` | net48; references the client game DLLs + BepInEx/Jotunn/YamlDotNet from the Gale test profile (`TEST_PROFILE_DIR`), or from the test server when that profile is missing; every build copies `Blot.dll` to the dedicated modded test server and, if it exists, the Gale profile (`plugins/TaegukGaming-Blot/`, delete-before-copy) |
 | `BlotPlugin.cs` | Entry: config, Harmony, console command, Update |
 | `Core/` | `BlotConfig` (cfg), `YamlIO` (atomic YAML), `Accounts` (peer/host → account), `Net` (routed RPCs) |
-| `Data/` | `Models` (state files), `Tables` (`offerings.yaml`, `blessings.yaml` defaults) |
+| `Data/` | `Models` (state files), `Tables` (`offerings.yaml` / `blessings.yaml`: defaults, server-only load at world start, live reload, 0.3.0 upgrade) |
 | `Server/` | `BlotServer` partials: lifecycle + state sync, offerings, blessings (+ 0.2.x reward rollback), rites + vote, jobs (Restock/Regrowth), commands (incl. `blot test`) |
 | `Client/` | `BlotClient` (state, lever hover, Alt+Use), `OfferingCapture` (Incinerate transpiler), `BlotGui` + `UiKit` (uGUI windows copying the inventory's look), `BlotCommand` |
 | `Integration/` | `ServerGuardBridge` (reflection: `PostDiscord`, `IsStaff`), `Discord` |

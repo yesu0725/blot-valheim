@@ -36,6 +36,25 @@ namespace Blot
             }
         }
 
+        // For files people edit by hand: never replaces a good value with an empty one and
+        // leaves no .broken copy. False (with the parser's message) when the file can't be read.
+        public static bool TryLoad<T>(string path, out T value, out string error) where T : class, new()
+        {
+            value = null;
+            error = null;
+            try
+            {
+                var text = File.ReadAllText(path);
+                value = string.IsNullOrWhiteSpace(text) ? new T() : (De.Deserialize<T>(text) ?? new T());
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message.Replace('\r', ' ').Replace('\n', ' ');
+                return false;
+            }
+        }
+
         // Returns null when the file is missing; throws nothing.
         public static T LoadOrNull<T>(string path) where T : class, new()
         {
@@ -44,11 +63,15 @@ namespace Blot
 
         public static void Save<T>(string path, T value, string header = null)
         {
+            SaveText(path, (header ?? "") + Ser.Serialize(value));
+        }
+
+        public static void SaveText(string path, string text)
+        {
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 var tmp = path + ".tmp";
-                var text = (header ?? "") + Ser.Serialize(value);
                 File.WriteAllText(tmp, text);
                 if (File.Exists(path)) File.Replace(tmp, path, null);
                 else File.Move(tmp, path);

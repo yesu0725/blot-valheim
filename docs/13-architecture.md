@@ -1,4 +1,4 @@
-# 13 — Architecture (as built, v0.3.0)
+# 13 — Architecture (as built, v0.3.1)
 
 One DLL (`Blot.dll`) on the dedicated server and every client, built like the sibling mods:
 BepInEx 5, HarmonyX, Jotunn, BepInEx.AssemblyPublicizer (`assembly_valheim` publicized), net48.
@@ -16,7 +16,7 @@ runs both halves in one process; routed RPCs to ourselves are handled locally.
 |---|---|
 | Name | Blót (`ModName` "Blot", ASCII) — "Cycle of Ragnarök" dropped in 0.3.0 |
 | GUID | `com.taeguk.valheim.blot` |
-| Plugin class | `Blot.BlotPlugin`, version 0.3.0 |
+| Plugin class | `Blot.BlotPlugin`, version 0.3.1 |
 | Soft deps | ServerGuard (`com.taeguk.valheim.serverguard`) |
 | Install folder | `BepInEx/plugins/TaegukGaming-Blot/` |
 
@@ -58,8 +58,12 @@ Blessings and rite keys set world keys **directly** on the server (`GlobalKeyAdd
 | `state.yaml` | pool, offered, milestones granted, active blessings (+ originals), rites announced/performed, log |
 | `contributions.yaml` | account → name, total offered (`allTime`), daily cap day + used, boss/Lord items already scored at full value |
 
-Global: `BepInEx/config/Blot/offerings.yaml`, `blessings.yaml` (defaults written on first start;
-`blot reload`).
+Global: `BepInEx/config/Blot/offerings.yaml`, `blessings.yaml`. Server-side only: loaded by
+`Tables.LoadAll()` when a world starts on this machine (missing files written with defaults,
+a pre-0.3.1 `offerings.yaml` upgraded to the full list), then checked every second and reloaded
+live (`Tables.CheckForChanges`); a file that doesn't parse keeps the last good table. A client
+joining a server never touches them. On `ZNet.Shutdown` the world's state is saved and cleared
+from memory, so nothing carries into the next session.
 
 Files a 0.2.x world leaves behind (`credits.yaml`, `titles.yaml`, `pending.yaml`, `stamps*.bin`,
 `pending_ragnarok.yaml`, `backups/`, the client's `client/` folder) are no longer read and can
@@ -104,7 +108,7 @@ Discord channel.
 | `blot perform <rite> [force]` | admin | Perform now: no vote, nothing taken from the pool; `force` also skips the gate |
 | `blot vote cancel` | admin | Close the vote as failed |
 | `blot bless <blessing> [minutes]` / `blot bless end <blessing>` | admin | Start / end a blessing |
-| `blot reload` / `blot log [n]` | admin | Reload the YAML tables / last log lines |
+| `blot reload` / `blot log [n]` | admin | Reload the YAML tables now (they also reload live) / last log lines |
 
 ### Test commands (`blot test ...`, admin)
 

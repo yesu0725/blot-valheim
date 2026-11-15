@@ -24,6 +24,10 @@ renew the world.
 - **Fair play built in.** Boss and Biome Lord trophies score full value once per player, ever.
   A daily limit (200 points per player) stops trophy farming, and items spawned with cheats
   score nothing.
+- **An offering list you can edit live.** The server keeps every item that scores, and its
+  points, in one file (`offerings.yaml`). Add, remove or re-price items any time: the server
+  picks up the change within seconds, no restart needed. On a dedicated server only the
+  server's list counts, whatever is in the players' own files.
 - **Always in view.** Hover over the Obliterator's lever to see the pool, each rite's progress
   and your offerings today. **Left Shift + E** on the lever opens the Rite panel, drawn in the
   game's own inventory style.
@@ -70,7 +74,8 @@ Every number, the point list and the blessings can be changed by the server admi
   different minor version, are refused when joining.
 - **BepInExPack_Valheim 5.4.2360+**, **Jotunn 2.30.2+** and **YamlDotNet 16.3.1+**, pulled
   in automatically by a mod manager.
-- Works on dedicated servers and on worlds you host from the game.
+- Works on dedicated servers and on worlds you host from the game. Every world keeps its own
+  points: what you offer in your own world never counts on a server, and the other way round.
 
 ## Documentation
 
@@ -97,8 +102,8 @@ setup.
   `blot_rite_regrowth`, set the first time each rite is performed.
 - **InterServerPortal:** trophies brought from other worlds score normally, except cheated
   ones; the daily limit caps the rest.
-- **Mods that add trophies:** any item whose name starts with `Trophy` scores 1 point, and the
-  admin can give it more in `offerings.yaml`.
+- **Mods that add trophies:** their trophies score once the admin adds them to
+  `offerings.yaml` (or sets `defaultTrophyPoints: 1` to let every unlisted trophy score 1).
 - **Mods that change world modifiers:** blessings multiply whatever value the world has when
   they start, and put it back when they end. A crash or restart never makes a blessing
   permanent.
@@ -129,5 +134,5 @@ This mod is **free to use as is**. Voluntary support is appreciated.
 
 ---
 
-**Version:** 0.3.0
+**Version:** 0.3.1
 **Source / issues / wiki:** https://github.com/yesu0725/blot-valheim

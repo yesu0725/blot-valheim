@@ -27,7 +27,23 @@ seal ritual prefixes `OnIncinerate` and never reaches the coroutine, so rituals 
 |---|---|
 | Cheated items (console `spawn`, `itemset`, cheated materials, damage > 10000) | vanilla `ItemData.m_cheated` (`ItemDrop.cs:447`) |
 | Donation-shop items | `m_customData["valcoin"]` — needs the valheim-donations change ([12](12-compatibility.md)) |
-| Anything not listed in `offerings.yaml` | burns normally, 0 points |
+| Anything not listed in `offerings.yaml` (unless `defaultTrophyPoints` > 0 and it is a `Trophy*`) | burns normally, 0 points |
+
+## The table is server-side and live (0.3.1)
+
+- `offerings.yaml` holds the **whole** list (82 default items), written by hand-formatted
+  `Tables.RenderOfferings` with one flow-mapping line per item and comments per section.
+  Unlisted items score 0; `defaultTrophyPoints` (default 0) can still give unlisted `Trophy*`
+  items a value.
+- **Server-only.** `Tables.LoadAll()` runs in `BlotServer.OnWorldLoaded`, never at plugin
+  load, so a client that only joins servers neither writes nor reads the files. The client's
+  `OfferingCapture` sends every burned item; the server scores against its own table.
+- **Live.** `BlotServer.Tick` calls `Tables.CheckForChanges()` every second; a file is reloaded
+  once its write time has stayed the same for one check. A parse error keeps the last good
+  table and is reported to the log, the Blot log and the admin Discord. A missing file is
+  rewritten with the defaults.
+- **Upgrade.** A file without `version: 2` (0.3.0 and older) gets the missing default items,
+  `defaultTrophyPoints` 1 becomes 0, and the file is rewritten.
 
 ## Point table (`offerings.yaml` defaults)
 
@@ -54,7 +70,7 @@ seal ritual prefixes `OnIncinerate` and never reaches the coroutine, so rituals 
 
 | Class | Points | Examples |
 |---|---|---|
-| Normal creature trophy | 1 | Any `Trophy*` not listed elsewhere (72 exist) |
+| Normal creature trophy | 1 | The other 59 of the game's 72 `Trophy*` prefabs, each listed (0.3.1) |
 | Rare trophy | 5 | `TrophySkeletonHildir`, `TrophyCultist_Hildir`, `TrophyGoblinBruteBrosBrute`, `TrophyGoblinBruteBrosShaman`, `TrophyJotunWarrior`, `TrophyJotunWitch` |
 | Custom items | per item | e.g. `DragonEgg` 15 |
 
