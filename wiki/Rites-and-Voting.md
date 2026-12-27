@@ -51,6 +51,9 @@ You can also propose from chat: `/blot rite restock` or `/blot rite regrowth`.
 - The rite runs a few hundred objects per frame, so the server doesn't freeze.
 - Places and zones **near players** wait until everyone has left them: up to 60 minutes for
   Restock, 30 for Regrowth. A waiting rite doesn't block the next vote.
+- **A server restart doesn't lose a paid rite** (0.4.0): it carries on about a minute after the
+  server is back. A vote that is still open at a restart is not kept, but nothing has been spent
+  yet, so you can propose it again.
 - When it finishes, the result is posted: `Restock complete: 214 places refilled.`
 - The first time each rite is performed, the world gets the key `blot_rite_restock` or
   `blot_rite_regrowth`, which quest mods such as ServerGuide can check.

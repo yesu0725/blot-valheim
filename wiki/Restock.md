@@ -26,6 +26,8 @@ so nothing doubles.
 |---|---|
 | Any place with something a **player built** inside it (a workbench, a wall, a portal, a chest…) | So no one's camp or base is touched. Remove your pieces if you want it to refill |
 | The **Start Temple**, the **Trader** (`Vendor_BlackForest`), **Hildir**'s camp and her three quest dungeons, the **Bog Witch** | Quest and trader places (server setting `restockSkipLocations`) |
+| Any place with a **tamed** creature inside it (0.3.2) | So your animals are safe |
+| A place with a **tombstone** inside it (0.3.2) | It **waits** until the tombstone is collected |
 | Places within **300 m** of a player, or loaded by a player | They **wait**: checked every 30 s and refilled once nobody is near, for up to 60 minutes |
 
 ## When it runs
