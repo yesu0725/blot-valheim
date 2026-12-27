@@ -1,4 +1,4 @@
-# 13 — Architecture (as built, v0.3.2)
+# 13 — Architecture (as built, v0.4.0)
 
 One DLL (`Blot.dll`) on the dedicated server and every client, built like the sibling mods:
 BepInEx 5, HarmonyX, Jotunn, BepInEx.AssemblyPublicizer (`assembly_valheim` publicized), net48.
@@ -16,7 +16,7 @@ runs both halves in one process; routed RPCs to ourselves are handled locally.
 |---|---|
 | Name | Blót (`ModName` "Blot", ASCII) — "Cycle of Ragnarök" dropped in 0.3.0 |
 | GUID | `com.taeguk.valheim.blot` |
-| Plugin class | `Blot.BlotPlugin`, version 0.3.2 |
+| Plugin class | `Blot.BlotPlugin`, version 0.4.0 |
 | Soft deps | ServerGuard (`com.taeguk.valheim.serverguard`) |
 | Install folder | `BepInEx/plugins/TaegukGaming-Blot/` |
 
@@ -56,6 +56,7 @@ Blessings and rite keys set world keys **directly** on the server (`GlobalKeyAdd
 | File | Holds |
 |---|---|
 | `state.yaml` | pool, offered, milestones granted, active blessings (+ originals), rites announced/performed, log |
+| `rites.yaml` | paid rites not finished yet: id, rite, world, waiting time left, targets (zones or locations). See [05](05-restock-and-regrowth.md#restarts-and-crashes-040) |
 | `contributions.yaml` | account → name, total offered (`allTime`), daily cap day + used, boss/Lord items already scored at full value |
 
 Global: `BepInEx/config/Blot/offerings.yaml`, `blessings.yaml`. Server-side only: loaded by

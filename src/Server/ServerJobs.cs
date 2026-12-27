@@ -28,6 +28,7 @@ namespace Blot
         private static IEnumerator RunJob(IEnumerator job)
         {
             bool busy = true;
+            int session = _session;
             _busyJobs++;
             MarkDirty(state: true);
             while (true)
@@ -35,7 +36,7 @@ namespace Blot
                 object current;
                 try
                 {
-                    if (!Active || !job.MoveNext()) break;
+                    if (!Active || session != _session || !job.MoveNext()) break;
                     current = job.Current;
                 }
                 catch (Exception ex)
@@ -56,8 +57,6 @@ namespace Blot
             if (!JobRunning) JobStatus = "";
             MarkDirty(state: true);
         }
-
-        private static void TickJobs() { }
 
         // ------------------------------------------------------------ shared helpers
 
@@ -142,7 +141,9 @@ namespace Blot
         // admin standing right there: players nearby do not hold places back.
         // Places near a player are queued and refilled once nobody is near (up to 60 min),
         // so a rite performed while everyone stands at the Obliterator still reaches them.
-        public static IEnumerator RestockJob(float radius, Vector3 center, bool dry, Action<string> report = null, bool ignoreOccupancy = false)
+        // rec = a paid rite: only its targets, and what is left of it is kept in rites.yaml.
+        public static IEnumerator RestockJob(float radius, Vector3 center, bool dry, Action<string> report = null, bool ignoreOccupancy = false,
+                                             RiteRecord rec = null, bool resumed = false)
         {
             var sw = Stopwatch.StartNew();
             _restockTwins = 0;
@@ -151,22 +152,36 @@ namespace Blot
             var skip = new HashSet<string>(BlotConfig.RestockSkipLocations.Value.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0), StringComparer.OrdinalIgnoreCase);
             var index = IndexByZone();
             var proxies = index.Values.SelectMany(l => l).Where(z => z.GetPrefab() == proxyHash && InScope(z.GetPosition(), radius, center)).ToList();
+            var targets = new Dictionary<ZDOID, string>();
+            if (rec != null)
+            {
+                proxies.Clear();
+                foreach (var t in rec.Targets)
+                {
+                    var p = FindProxy(t, index, out _);
+                    if (p != null) { proxies.Add(p); targets[p.m_uid] = t; }
+                }
+            }
             int done = 0, skippedBuilt = 0, skippedList = 0, unknown = 0, ops = 0;
             int budget = Math.Max(50, BlotConfig.MaxZdoOpsPerFrame.Value);
             var queued = new List<ZDOID>();
+            // Places that are skipped for good leave the record; refilled ones stay in it, so a
+            // world that rolls back gets them again (the mark on the place decides).
+            Action<ZDOID> drop = id => { if (rec != null && targets.TryGetValue(id, out var t)) rec.Targets.Remove(t); };
             JobStatus = $"Restock: {proxies.Count} places";
             yield return null;
 
             foreach (var proxy in proxies)
             {
                 int cost;
-                switch (RestockPlace(proxy, index, skip, dry, ignoreOccupancy, out cost))
+                var id = proxy.m_uid;
+                switch (RestockPlace(proxy, index, skip, dry, ignoreOccupancy, out cost, rec?.Id ?? 0))
                 {
                     case PlaceResult.Refilled: done++; break;
-                    case PlaceResult.Built: skippedBuilt++; break;
-                    case PlaceResult.Near: queued.Add(proxy.m_uid); break;
-                    case PlaceResult.Skipped: skippedList++; break;
-                    default: unknown++; break;
+                    case PlaceResult.Built: skippedBuilt++; drop(id); break;
+                    case PlaceResult.Near: queued.Add(id); break;
+                    case PlaceResult.Skipped: skippedList++; drop(id); break;
+                    default: unknown++; drop(id); break;
                 }
                 ops += cost;
                 if (ops >= budget) { ops = 0; JobStatus = $"Restock: {done}/{proxies.Count}"; yield return null; }
@@ -175,8 +190,9 @@ namespace Blot
             var first = $"Restock {(dry ? "(dry run) would refill" : "refilled")} {done} place(s); {queued.Count} near players{(dry ? "" : " wait for them to leave")}; skipped {skippedBuilt} with player builds, {skippedList} on the skip list, {unknown} unknown; {_restockTwins} leftover duplicate(s) removed. {sw.Elapsed.TotalSeconds:0.0} s.";
             BlotPlugin.Log.LogInfo(first);
             report?.Invoke(first);
+            if (rec != null) SaveRites();
             bool world = !dry && radius <= 0f;
-            if (world)
+            if (world && !resumed)
             {
                 Announce(queued.Count > 0
                     ? $"Restock: {done} places refilled. {queued.Count} more refill once nobody is near them."
@@ -188,40 +204,49 @@ namespace Blot
 
             // The places near players, as they leave. Waiting does not block other rites.
             if (!dry && queued.Count > 0) yield return EnterWaiting;
-            var deadline = DateTime.UtcNow.AddMinutes(dry ? 0 : 60);
+            float waitLeft = rec != null ? (float)rec.SecondsLeft : RestockWaitSeconds;
             int late = 0;
-            while (!dry && queued.Count > 0 && DateTime.UtcNow < deadline)
+            while (!dry && queued.Count > 0 && waitLeft > 0f)
             {
                 JobStatus = $"Restock: {queued.Count} place(s) wait for players to leave";
                 yield return new WaitForSeconds(30f);
+                waitLeft -= 30f;
                 index = IndexByZone();
                 foreach (var id in queued.ToList())
                 {
                     var proxy = ZDOMan.instance.GetZDO(id);
-                    if (proxy == null) { queued.Remove(id); continue; }
+                    // Gone, or already refilled by a later rite.
+                    if (proxy == null || (rec != null && proxy.GetLong(RestockMark) >= rec.Id)) { queued.Remove(id); drop(id); continue; }
                     int cost;
-                    var r = RestockPlace(proxy, index, skip, false, ignoreOccupancy, out cost);
+                    var r = RestockPlace(proxy, index, skip, false, ignoreOccupancy, out cost, rec?.Id ?? 0);
                     if (r == PlaceResult.Near) continue;
                     queued.Remove(id);
-                    if (r == PlaceResult.Refilled) late++;
-                    else if (r == PlaceResult.Built) skippedBuilt++;
+                    if (r == PlaceResult.Refilled) { late++; continue; }
+                    drop(id);
+                    if (r == PlaceResult.Built) skippedBuilt++;
                 }
+                if (rec != null) { rec.SecondsLeft = waitLeft; SaveRites(); }
             }
 
             if (dry) yield break;
-            var msg = $"Restock finished: {done + late} place(s) refilled ({late} after players left), {queued.Count} still occupied after 60 min, {skippedBuilt} skipped (player builds), {skippedList} on the skip list, {unknown} unknown, {_restockTwins} leftover duplicate(s) removed. {sw.Elapsed.TotalMinutes:0.0} min.";
+            foreach (var id in queued) drop(id);          // gave up on these
+            FinishRite(rec);
+            var msg = $"Restock{(resumed ? " (resumed)" : "")} finished: {done + late} place(s) refilled ({late} after players left), {queued.Count} still occupied after 60 min, {skippedBuilt} skipped (player builds), {skippedList} on the skip list, {unknown} unknown, {_restockTwins} leftover duplicate(s) removed. {sw.Elapsed.TotalMinutes:0.0} min.";
             BlotPlugin.Log.LogInfo(msg);
             if (late > 0 || queued.Count > 0) report?.Invoke(msg);
             if (world)
             {
-                if (late > 0) Discord.Public($":classical_building: Restock complete: {done + late} places refilled.");
+                // A resumed rite was announced before the restart: only say what was added now.
+                if (resumed && done + late > 0) Announce($"Restock: {done + late} more places refilled.");
+                if (resumed && done + late > 0) Discord.Public($":classical_building: Restock: {done + late} more places refilled.");
+                else if (!resumed && late > 0) Discord.Public($":classical_building: Restock complete: {done + late} places refilled.");
                 Discord.Admin(":classical_building: " + msg);
                 AddLog(msg);
             }
         }
 
         // Refills one location in place. cost = rough number of objects touched.
-        private static PlaceResult RestockPlace(ZDO proxy, Dictionary<Vector2s, List<ZDO>> index, HashSet<string> skip, bool dry, bool ignoreOccupancy, out int cost)
+        private static PlaceResult RestockPlace(ZDO proxy, Dictionary<Vector2s, List<ZDO>> index, HashSet<string> skip, bool dry, bool ignoreOccupancy, out int cost, int riteId = 0)
         {
             cost = 1;
             var zs = ZoneSystem.instance;
@@ -283,6 +308,11 @@ namespace Blot
             {
                 var nz = ZDOMan.instance.GetZDO(new ZDOID(session, id));
                 if (nz != null) created.Add(nz);
+            }
+            if (riteId > 0)
+            {
+                int proxyPrefab = ProxyHash();
+                foreach (var nz in created.Where(z => z.GetPrefab() == proxyPrefab)) nz.Set(RestockMark, (long)riteId);
             }
             int fresh = created.Count;
             if (fresh == 0) return PlaceResult.Refilled;
@@ -360,7 +390,8 @@ namespace Blot
 
         // ------------------------------------------------------------ Regrowth
 
-        public static IEnumerator RegrowthJob(float radius, Vector3 center, bool dry, Action<string> report = null, bool ignoreOccupancy = false)
+        public static IEnumerator RegrowthJob(float radius, Vector3 center, bool dry, Action<string> report = null, bool ignoreOccupancy = false,
+                                              RiteRecord rec = null, bool resumed = false)
         {
             var sw = Stopwatch.StartNew();
             var zs = ZoneSystem.instance;
@@ -368,54 +399,93 @@ namespace Blot
             JobStatus = "Regrowth: looking for player presence";
             yield return null;
 
+            // Player builds, tombstones and tamed creatures are looked for now, never remembered.
             var protectedZones = ZonesWithPlayerPresence(index);
 
-            var candidates = zs.m_generatedZones.Where(z => InScope(ZoneSystem.GetZonePos(z), radius, center)).ToList();
+            List<Vector2s> candidates;
+            if (rec != null)
+            {
+                candidates = new List<Vector2s>();
+                foreach (var t in rec.Targets) if (TryZone(t, out var zone)) candidates.Add(zone);
+                candidates.AddRange(rec.Unmarked);
+            }
+            else candidates = zs.m_generatedZones.Where(z => InScope(ZoneSystem.GetZonePos(z), radius, center)).ToList();
             int renewed = 0, skippedBuilt = 0, ops = 0;
             int budget = Math.Max(50, BlotConfig.MaxZdoOpsPerFrame.Value);
             var queued = new List<Vector2s>();
+            // Zones with a build leave the record. Renewed ones stay in it: without the mark they
+            // count as done, and a world that rolls back gets them again.
+            Action<Vector2s> drop = zone => rec?.Targets.Remove(ZoneText(zone));
 
             foreach (var zone in candidates)
             {
-                if (protectedZones.Contains(zone)) { skippedBuilt++; continue; }
+                if (rec != null && Taken(zone, index, rec)) { drop(zone); continue; }
+                if (protectedZones.Contains(zone)) { skippedBuilt++; drop(zone); continue; }
                 if (ZoneOccupied(zone, ignoreOccupancy)) { queued.Add(zone); continue; }
                 ops += RegrowZone(zone, index, dry);
                 renewed++;
-                if (ops >= budget) { ops = 0; JobStatus = $"Regrowth: {renewed}/{candidates.Count}"; yield return null; }
+                if (ops >= budget)
+                {
+                    ops = 0;
+                    JobStatus = $"Regrowth: {renewed}/{candidates.Count}";
+                    yield return null;
+                }
             }
+            if (rec != null) SaveRites();
 
             // Zones near players wait for them to leave (up to 30 min).
             if (!dry && queued.Count > 0) yield return EnterWaiting;
-            var deadline = DateTime.UtcNow.AddMinutes(dry ? 0 : 30);
+            float waitLeft = rec != null ? (float)rec.SecondsLeft : RegrowthWaitSeconds;
             int lateDone = 0;
-            while (!dry && queued.Count > 0 && DateTime.UtcNow < deadline)
+            while (!dry && queued.Count > 0 && waitLeft > 0f)
             {
                 JobStatus = $"Regrowth: {queued.Count} zone(s) wait for players to leave";
                 yield return new WaitForSeconds(30f);
+                waitLeft -= 30f;
                 index = IndexByZone();
                 // Players were near these zones: they may have built, tamed or died there since.
                 protectedZones = ZonesWithPlayerPresence(index);
                 foreach (var zone in queued.ToList())
                 {
-                    if (protectedZones.Contains(zone)) { queued.Remove(zone); skippedBuilt++; continue; }
+                    if (protectedZones.Contains(zone)) { queued.Remove(zone); drop(zone); skippedBuilt++; continue; }
+                    // A client that owned the zone controller can overwrite our mark: set it again,
+                    // unless a later rite has taken the zone over or it is already gone.
+                    if (rec != null)
+                    {
+                        if (Taken(zone, index, rec)) { queued.Remove(zone); drop(zone); continue; }
+                        MarkZone(zone, index, rec.Id);
+                    }
                     if (ZoneOccupied(zone, ignoreOccupancy)) continue;
                     RegrowZone(zone, index, false);
                     queued.Remove(zone);
                     lateDone++;
                 }
+                if (rec != null) { rec.SecondsLeft = waitLeft; SaveRites(); }
+            }
+            if (!dry)
+            {
+                foreach (var zone in queued) drop(zone);          // gave up on these
+                FinishRite(rec);
             }
 
-            var msg = $"Regrowth {(dry ? "(dry run) would renew" : "complete:")} {renewed + lateDone} zone(s) renewed, {skippedBuilt} skipped (player presence), {queued.Count} still occupied. {sw.Elapsed.TotalSeconds:0.0} s.";
+            var msg = $"Regrowth {(dry ? "(dry run) would renew" : resumed ? "(resumed) complete:" : "complete:")} {renewed + lateDone} zone(s) renewed, {skippedBuilt} skipped (player presence), {queued.Count} still occupied. {sw.Elapsed.TotalSeconds:0.0} s.";
             BlotPlugin.Log.LogInfo(msg);
             report?.Invoke(msg);
-            if (!dry && radius <= 0f)
+            if (!dry && radius <= 0f && (!resumed || renewed + lateDone > 0))
             {
-                Announce($"Regrowth complete: {renewed + lateDone} zones renewed.");
-                Discord.Public($":herb: Regrowth complete: {renewed + lateDone:N0} zones renewed, {skippedBuilt} skipped (player builds).");
+                var what = resumed ? $"Regrowth complete: {renewed + lateDone} more zones renewed." : $"Regrowth complete: {renewed + lateDone} zones renewed.";
+                Announce(what);
+                Discord.Public($":herb: {what.TrimEnd('.')}, {skippedBuilt} skipped (player builds).");
                 Discord.Admin(":herb: " + msg);
                 AddLog(msg);
             }
         }
+
+        // Already gone, or a later rite has taken it over. (What is left to do after a restart is
+        // decided by the marks, in ResolveRegrowth.)
+        private static bool Taken(Vector2s zone, Dictionary<Vector2s, List<ZDO>> index, RiteRecord rec) =>
+            !ZoneSystem.instance.m_generatedZones.Contains(zone)
+            || ZoneControllers(zone, index).Any(z => z.GetLong(RegrowMark) > rec.Id);
 
         // Every zone holding a player build, a tamed creature or a tombstone, and its 8 neighbours.
         private static HashSet<Vector2s> ZonesWithPlayerPresence(Dictionary<Vector2s, List<ZDO>> index)

@@ -4,6 +4,16 @@ Newest first. **v0.1.0 code written 2026-10-01**; first in-game test round 2026-
 **Ragnarök removed 2026-11-13 (v0.3.0)** — entries before that describe features that no longer
 exist.
 
+## 2026-12-27 — v0.4.0: rites survive a restart
+
+Owner approved. Waiting targets of Restock and Regrowth were only in memory. They are now in
+`rites.yaml`, with "done" read from marks inside the world save
+([05](05-restock-and-regrowth.md#restarts-and-crashes-040)). Decisions: on a rolled-back world
+the paid rite is applied again; where there is no evidence, nothing is deleted; votes are not
+stored (nothing spent). Also: a job of a previous world on a local host now stops when another
+world loads. Checked with a harness on dedicated servers (players simulated). **In-game test
+pending.**
+
 ## 2026-12-27 — v0.3.2: Valheim 1.0.32, and protecting what players leave behind
 
 - 1.0.32 renamed `SoftReference<T>.Name` to `name` and changed its `==` operator, so

@@ -31,6 +31,23 @@ namespace Blot
         public string Original { get; set; } = "";     // its value then ("" for flag keys)
     }
 
+    // rites.yaml: what paid rites still have to do (ServerRiteStore.cs).
+    public class RitesDoc
+    {
+        public List<RiteRecord> Rites { get; set; } = new List<RiteRecord>();
+    }
+
+    public class RiteRecord
+    {
+        public int Id { get; set; }                    // the world's blot_epoch when it started
+        public string Rite { get; set; } = "";
+        public long World { get; set; }
+        public double SecondsLeft { get; set; }         // waiting time left; counts only while running
+        public List<string> Targets { get; set; } = new List<string>();   // "x,y" zone or "location,x,y,z"
+        [YamlIgnore]
+        public List<Vector2s> Unmarked { get; } = new List<Vector2s>();   // no zone controller: this run only
+    }
+
     public class ContributionsDoc
     {
         public Dictionary<string, AccountContribution> Accounts { get; set; } = new Dictionary<string, AccountContribution>();

@@ -63,6 +63,43 @@ Hildir's quest dungeons (so her chests cannot be farmed). Configurable.
 Mined-out ore deposits come back only if they are vegetation, not location objects —
 this is asset data and is on the in-game test list ([15](15-testing.md)).
 
+## Restarts and crashes (0.4.0)
+
+Code: `Server/ServerRiteStore.cs`. A vote that is open is not stored (nothing is spent until it
+passes); blessing timers were already in `state.yaml`.
+
+`rites.yaml` (per world, atomic temp + `File.Replace`) lists what each paid rite set out to do.
+It is written when a rite starts, when targets are skipped for good, every 30 s while waiting
+(time left) and when it is forgotten. It never says "done": that is read from the world, so the
+file and the world save cannot disagree. The marks are saved inside the world:
+
+| Mark | Meaning |
+|---|---|
+| global key `blot_epoch <id>` | the world holds rite `<id>`'s marks; lower = the world is older than the rite |
+| `blot_restock` on a `LocationProxy` | refilled by that rite or a later one: never again |
+| `blot_regrow` on a zone's `_ZoneCtrl` | this generation of the zone still waits for that rite |
+
+| Case | Result |
+|---|---|
+| Restart or crash after a world save | Marks decide: done stays done, the rest is finished |
+| Crash, world older than a refill/regrowth but newer than the rite start | Still marked as waiting: done again |
+| World older than the rite start (rollback, restored backup) | Everything in the record is pending again. Zones are marked again |
+| Zone without the mark in a world that knows the rite | Treated as done. Safe side: Blot deletes only on positive evidence |
+
+A record is forgotten after the first successful world save that follows the rite's end, so a
+backup restored later is not regrown again. A record still open applies to a restored backup.
+
+On load the server waits until the world is ready (rites are refused until then, a few seconds),
+then 60 s so players can reconnect. Player presence, builds, tombstones, tamed creatures and
+protected prefabs are checked by the job as for a new rite. Unknown locations, locations no
+longer there and records of another world are dropped with a log line. A file that cannot be
+read is copied to `rites.yaml.broken` and the server starts without it. Resumed rites make no
+"performed" announcement; only what they add is reported. A zone with no `_ZoneCtrl` (not seen
+in testing) is handled in the current run only. `blot test` jobs are not stored.
+
+Known limit: after a restart before the next world save, the pool (saved every 5 s) stays spent
+and the record redoes the work; a crash in the instant between the two writes favours the players.
+
 ## Announcements
 
 Start and finish are posted to chat and Discord ([10](10-discord.md)), with counts:

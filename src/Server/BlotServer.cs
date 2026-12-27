@@ -47,6 +47,7 @@ namespace Blot
             State = YamlIO.Load<BlotState>(P("state.yaml"));
             Contrib = YamlIO.Load<ContributionsDoc>(P("contributions.yaml"));
             State.RitesAnnouncedReady.RemoveAll(n => !TryParseRite(n, out _));
+            LoadRites();                      // ServerRiteStore.cs
             Active = true;
 
             foreach (var m in Tables.LoadAll()) ReportTables(m);
@@ -67,6 +68,9 @@ namespace Blot
             // Drop this world's record from memory: nothing of it may leak into the next session.
             State = new BlotState();
             Contrib = new ContributionsDoc();
+            _rites = new RitesDoc();
+            _resumed = false;
+            _finishedAtSave.Clear();
             DataDir = "";
             WorldUid = 0;
         }
@@ -123,7 +127,7 @@ namespace Blot
                 _secondTimer = 0f;
                 TickBlessings(secs);      // ServerBlessings.cs
                 TickVote(secs);           // ServerRites.cs
-                TickJobs();               // ServerJobs.cs
+                TickRites((float)secs);   // ServerRiteStore.cs
 
                 var changed = Tables.CheckForChanges();          // live offerings.yaml / blessings.yaml
                 if (changed != null)
@@ -194,6 +198,7 @@ namespace Blot
         // Why this rite can't be performed right now, or null when it can.
         public static string RiteBlocker(Rite r, string proposerAccount, bool ignoreCost)
         {
+            if (!RitesReady) return "the world is still waking";
             if (JobRunning) return "a rite is still running";
             if (!ignoreCost && State.Pool < Cost(r)) return $"the pool holds {State.Pool}/{Cost(r)}";
             if (!GateOpen(r)) return $"its boss has not fallen ({GateKey(r)})";

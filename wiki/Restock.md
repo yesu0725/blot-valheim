@@ -37,6 +37,11 @@ so nothing doubles.
 
 Tip: perform Restock, then everyone walks away from the dungeons they want refilled.
 
+## Server restarts
+
+A restart or crash does not lose a paid rite: the places still waiting are remembered and
+refilled about a minute after the server is back (they still wait for players to leave).
+
 ## Messages
 
 ```

@@ -9,6 +9,7 @@ players don't need to change anything.
 | `BepInEx/config/Blot/offerings.yaml` | Every item that scores and how much. **Live**: changes apply within seconds |
 | `BepInEx/config/Blot/blessings.yaml` | The blessings and their order. **Live**: changes apply within seconds |
 | `BepInEx/config/Blot/<world id>/state.yaml` | The world's pool, realm total, running blessings and log (written by the mod) |
+| `BepInEx/config/Blot/<world id>/rites.yaml` | Paid rites not finished yet (written by the mod). Delete it, with the server stopped, to cancel them |
 | `BepInEx/config/Blot/<world id>/contributions.yaml` | Each account's total and daily-limit use (written by the mod) |
 
 Don't edit the files in `<world id>/` while the server runs.

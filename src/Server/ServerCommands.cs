@@ -166,6 +166,7 @@ namespace Blot
         {
             if (args.Count == 0 || !TryParseRite(args[0], out var rite)) return "Usage: blot perform restock|regrowth [force]";
             bool force = args.Count > 1 && args[1].Equals("force", StringComparison.OrdinalIgnoreCase);
+            if (!RitesReady) return "The world is still waking - try again in a few seconds.";
             if (JobRunning) return "A rite is still running.";
             if (!force && !GateOpen(rite)) return $"Gate closed ({GateKey(rite)}). Add `force` to ignore it.";
             Perform(rite, who.Account, who.Name, "", true);

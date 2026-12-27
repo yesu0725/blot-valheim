@@ -1,3 +1,13 @@
+## 0.4.0 (2026-12-27)
+
+- **Rites survive a server restart.** Places and zones a Restock or Regrowth rite was still
+  waiting on are remembered and finished after the server comes back, with every protection
+  checked again. Before, they were lost and the points stayed spent.
+- If the server crashes and the world goes back to an older save, the unfinished rite is applied
+  to that world again. A place or zone the save already holds as done is not done twice.
+- A vote that is open at a restart is not kept (nothing has been spent yet).
+- Not yet tested in game with players.
+
 ## 0.3.2 (2026-12-27)
 
 - **Valheim 1.0.32:** the Restock rite failed on the new game version. It works again, and the

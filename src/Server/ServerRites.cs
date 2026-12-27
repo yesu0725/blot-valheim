@@ -190,13 +190,13 @@ namespace Blot
                     Announce($"{name} performed Restock. Looted places refill.");
                     Discord.Public($":scroll: {by}. Looted places refill.");
                     SetWorldKey("blot_rite_restock");
-                    StartJob(RestockJob(0f, UnityEngine.Vector3.zero, false));
+                    StartJob(RestockJob(0f, UnityEngine.Vector3.zero, false, rec: BeginRite(rite)));
                     break;
                 case Rite.Regrowth:
                     Announce($"{name} performed Regrowth. The wild grows back.");
                     Discord.Public($":herb: {by}. The wild grows back.");
                     SetWorldKey("blot_rite_regrowth");
-                    StartJob(RegrowthJob(0f, UnityEngine.Vector3.zero, false));
+                    StartJob(RegrowthJob(0f, UnityEngine.Vector3.zero, false, rec: BeginRite(rite)));
                     break;
             }
         }

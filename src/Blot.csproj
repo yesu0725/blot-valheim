@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>Blot</AssemblyName>
     <RootNamespace>Blot</RootNamespace>
-    <Version>0.3.2</Version>
+    <Version>0.4.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>CS0436;NU1701;CS0618</NoWarn>

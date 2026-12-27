@@ -1,6 +1,6 @@
 {
     "name": "Blot",
-    "version_number": "0.3.2",
+    "version_number": "0.4.0",
     "website_url": "https://github.com/yesu0725/blot-valheim",
     "description": "Blot - offerings at the Obliterator fill a server pool: timed blessings, and the Restock and Regrowth rites that refill looted places and regrow the wild.",
     "dependencies": [
