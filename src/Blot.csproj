@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>Blot</AssemblyName>
     <RootNamespace>Blot</RootNamespace>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>CS0436;NU1701;CS0618</NoWarn>
@@ -23,8 +23,8 @@
     <!-- BepInEx core + Jotunn + YamlDotNet come from the test profile (the mod managers keep
          their own BepInEx; the game install has none). -->
     <BepInExDir>$(TEST_PROFILE_DIR)\BepInEx</BepInExDir>
-    <!-- No such profile on this machine: take them from the test server instead. -->
-    <BepInExDir Condition="!Exists('$(BepInExDir)\core\BepInEx.dll')">$(TEST_SERVER_DIR)\BepInEx</BepInExDir>
+    <!-- No such profile on this machine, or YamlDotNet is switched off in it: take them from the test server instead. -->
+    <BepInExDir Condition="!Exists('$(BepInExDir)\core\BepInEx.dll') Or !Exists('$(BepInExDir)\plugins\ValheimModding-YamlDotNet\YamlDotNet.dll')">$(TEST_SERVER_DIR)\BepInEx</BepInExDir>
     <ThunderstorePackageDir>$(MSBuildProjectDirectory)\..\Thunderstore files\Blot</ThunderstorePackageDir>
   </PropertyGroup>
 

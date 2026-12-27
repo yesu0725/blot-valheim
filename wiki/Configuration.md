@@ -36,7 +36,7 @@ player's single-player world never count on a server, and the other way round.
 | `riteVoteSeconds` | `120` | How long a vote stays open (minimum 10) |
 | `riteVoteCooldownMinutes` | `10` | How long a proposer waits after a failed vote |
 | `restockSkipLocations` | `StartTemple,Vendor_BlackForest,Hildir_camp,BogWitch_Camp,Hildir_crypt,Hildir_cave,Hildir_plainsfortress` | Locations Restock never touches (comma separated) |
-| `regrowthProtectPrefabs` | `Player_tombstone` | Objects that protect their zone from Regrowth, besides player builds and tamed creatures |
+| `regrowthProtectPrefabs` | `Player_tombstone` | Objects that protect their zone from Regrowth, besides player builds and tamed creatures. Restock also waits while one of them is inside a place |
 | `occupiedRadius` | `300` | A place or zone within this many metres of a player waits until they leave |
 | `maxZdoOpsPerFrame` | `500` | World objects Restock and Regrowth handle per frame. Lower it if the server stutters during a rite |
 

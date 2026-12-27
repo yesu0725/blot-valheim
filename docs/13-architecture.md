@@ -1,4 +1,4 @@
-# 13 — Architecture (as built, v0.3.1)
+# 13 — Architecture (as built, v0.3.2)
 
 One DLL (`Blot.dll`) on the dedicated server and every client, built like the sibling mods:
 BepInEx 5, HarmonyX, Jotunn, BepInEx.AssemblyPublicizer (`assembly_valheim` publicized), net48.
@@ -16,7 +16,7 @@ runs both halves in one process; routed RPCs to ourselves are handled locally.
 |---|---|
 | Name | Blót (`ModName` "Blot", ASCII) — "Cycle of Ragnarök" dropped in 0.3.0 |
 | GUID | `com.taeguk.valheim.blot` |
-| Plugin class | `Blot.BlotPlugin`, version 0.3.1 |
+| Plugin class | `Blot.BlotPlugin`, version 0.3.2 |
 | Soft deps | ServerGuard (`com.taeguk.valheim.serverguard`) |
 | Install folder | `BepInEx/plugins/TaegukGaming-Blot/` |
 

@@ -4,6 +4,21 @@ Newest first. **v0.1.0 code written 2026-10-01**; first in-game test round 2026-
 **Ragnarök removed 2026-11-13 (v0.3.0)** — entries before that describe features that no longer
 exist.
 
+## 2026-12-27 — v0.3.2: Valheim 1.0.32, and protecting what players leave behind
+
+- 1.0.32 renamed `SoftReference<T>.Name` to `name` and changed its `==` operator, so
+  `RestockPlace` threw `MissingMethodException` before touching anything. It now uses
+  `ZoneLocation.m_prefabName` and `SoftReference.IsValid`, which exist on 1.0.16 and 1.0.32.
+- Regrowth computed the protected zones once, then waited up to 30 minutes for players to leave
+  the queued zones, and deleted what they had built meanwhile. Protection is now recomputed with
+  every new index.
+- Restock deleted every object in a dungeon interior, tombstones included. `regrowthProtectPrefabs`
+  now holds a place back (it waits), and tamed creatures count like a build (skipped).
+- Client-reported stacks are clamped and scored without overflow; server-to-client messages count
+  only from the server; the server drops routed RPCs whose claimed sender is not the peer.
+- Checked: compiles, all references and patches resolve on client and server 1.0.32 and server
+  1.0.16, loads on a 1.0.32 dedicated server. Not yet tested in game.
+
 ## 2026-11-15 — v0.3.1: live, server-authoritative offering list
 
 Owner: the mod should write a YAML with every item that can be sacrificed and its points,

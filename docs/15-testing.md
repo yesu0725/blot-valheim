@@ -1,4 +1,4 @@
-# 15 — In-game test checklist (v0.3.1)
+# 15 — In-game test checklist (v0.3.2)
 
 Everything runs on a **copy** of a world. Tick each line as it passes and note the game build.
 **Where:** the dedicated modded test server + a Gale test profile (every `dotnet build` in
@@ -17,7 +17,7 @@ the pair. Section 0b is for a world that ran Blót 0.2.x.
       (`allowUnlisted: false`). Add `com.taeguk.valheim.blot|<sha256 of Blot.dll>` and replace the
       ServerGuard line with the current build's hash, or the client is refused. Every rebuild
       changes the hash.
-- [ ] Both logs: `Blot 0.3.1 loaded`. No `ValueTuple`, `MissingMethodException`,
+- [ ] Both logs: `Blot 0.3.2 loaded`. No `ValueTuple`, `MissingMethodException`,
       `TypeLoadException` or Harmony errors.
 - [ ] Server log: `Blot server active: world ..., pool N, offered N`.
 - [ ] On the **server**: `BepInEx/config/Blot/offerings.yaml`, `blessings.yaml` and

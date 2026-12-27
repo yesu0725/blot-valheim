@@ -7,12 +7,12 @@ part you are working on.
 
 | Item | Value |
 |---|---|
-| **Status** | **v0.3.1** (2026-11-15): live, server-authoritative `offerings.yaml` with the full list. v0.3.0 (2026-11-13) removed Ragnarök and everything tied to it. Neither tested in game yet |
+| **Status** | **v0.3.2** (2026-12-27): Restock works on Valheim 1.0.32, Regrowth and Restock protect what players left behind. v0.3.1 (2026-11-15): live, server-authoritative `offerings.yaml` with the full list. v0.3.0 (2026-11-13) removed Ragnarök and everything tied to it. None tested in game yet (0.3.2 boots on a 1.0.32 dedicated server) |
 | **Name** | Blót (Norse sacrificial feast). Was "Blót — Cycle of Ragnarök" until 0.3.0; the folder keeps the old name |
 | **GUID** | `com.taeguk.valheim.blot` (assembly `Blot.dll`, plugin class `Blot.BlotPlugin`) |
 | **Stack** | BepInEx 5, HarmonyX, Jotunn, BepInEx.AssemblyPublicizer, net48 — same as the sibling mods |
 | **Sides** | One DLL on the dedicated server **and every client** (required: Jotunn `EveryoneMustHaveMod`) |
-| **Game verified against** | Dedicated server `assembly_valheim.dll` dated 2026-09-26 (decompiled) + client asset bundles read 2026-09-27 |
+| **Game verified against** | Valheim 1.0.32 (network 42) `assembly_valheim.dll`, client and dedicated server, 2026-12-27; same build still runs on 1.0.16 + client asset bundles read 2026-09-27 |
 | **Design doc** | <https://claude.ai/code/artifact/6958be5d-1beb-4d52-82b1-9e6103431759> (Claude Docs) |
 
 ## What the mod does

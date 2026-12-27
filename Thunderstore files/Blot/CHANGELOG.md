@@ -1,3 +1,13 @@
+## 0.3.2 (2026-12-27)
+
+- **Valheim 1.0.32:** the Restock rite failed on the new game version. It works again, and the
+  same build still runs on servers that have not updated yet.
+- **Regrowth** checks again before it renews a zone that was waiting for players to leave.
+  Anything built, tamed or left in a tombstone there in the meantime is now safe.
+- **Restock** waits for a tombstone inside a place to be collected before refilling it, and
+  leaves places with tamed creatures alone.
+- The server checks offering reports and message senders more strictly.
+
 ## 0.3.1 (2026-11-15)
 
 - **The offering list is now a file you can edit live.** `offerings.yaml` lists every item

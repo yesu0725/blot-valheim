@@ -134,5 +134,5 @@ This mod is **free to use as is**. Voluntary support is appreciated.
 
 ---
 
-**Version:** 0.3.1
+**Version:** 0.3.2
 **Source / issues / wiki:** https://github.com/yesu0725/blot-valheim

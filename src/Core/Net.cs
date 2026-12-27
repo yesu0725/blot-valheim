@@ -48,15 +48,55 @@ namespace Blot
             r.Register<ZPackage>(Command, (s, p) => Guard(() => BlotServer.OnCommand(s, p)));
             r.Register<ZPackage>(Vote, (s, p) => Guard(() => BlotServer.OnVote(s, p)));
 
-            r.Register<ZPackage>(State, (s, p) => Guard(() => BlotClient.OnState(p)));
-            r.Register<ZPackage>(Reply, (s, p) => Guard(() => BlotClient.OnReply(p)));
-            r.Register<ZPackage>(Notice, (s, p) => Guard(() => BlotClient.OnNotice(p)));
+            r.Register<ZPackage>(State, (s, p) => FromServer(s, () => BlotClient.OnState(p)));
+            r.Register<ZPackage>(Reply, (s, p) => FromServer(s, () => BlotClient.OnReply(p)));
+            r.Register<ZPackage>(Notice, (s, p) => FromServer(s, () => BlotClient.OnNotice(p)));
+        }
+
+        // Server -> client messages count only when the server sent them.
+        private static void FromServer(long sender, Action a)
+        {
+            if (sender == ServerId) Guard(a);
         }
 
         private static void Guard(Action a)
         {
             try { a(); }
             catch (Exception ex) { BlotPlugin.Log.LogError($"RPC handler: {ex}"); }
+        }
+
+        // The game copies the sender of a routed RPC out of the packet without checking it. Every
+        // permission check here rests on the sender, so the server drops a packet that names
+        // anyone but the peer it came from. The game itself always sends its own id.
+        [HarmonyPatch(typeof(ZRoutedRpc), "RPC_RoutedRPC")]
+        private static class Patch_VerifySender
+        {
+            private static float _nextWarning;
+
+            private static bool Prefix(ZRpc rpc, ZPackage pkg)
+            {
+                try
+                {
+                    if (ZNet.instance == null || !ZNet.instance.IsServer()) return true;
+                    int pos = pkg.GetPos();
+                    pkg.ReadLong();                      // message id
+                    long claimed = pkg.ReadLong();
+                    pkg.SetPos(pos);
+                    var peer = ZNet.instance.GetPeer(rpc);
+                    if (peer == null || peer.m_uid == claimed) return true;
+                    if (UnityEngine.Time.realtimeSinceStartup >= _nextWarning)
+                    {
+                        _nextWarning = UnityEngine.Time.realtimeSinceStartup + 10f;
+                        BlotPlugin.Log.LogWarning($"Dropped a message from {peer.m_playerName} that claimed another sender.");
+                    }
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    BlotPlugin.Log.LogError($"Sender check: {ex.Message}");
+                    return true;
+                }
+            }
         }
 
         [HarmonyPatch(typeof(ZNet), "Awake")]

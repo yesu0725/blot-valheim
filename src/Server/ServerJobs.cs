@@ -69,6 +69,11 @@ namespace Blot
             return n.Trim();
         }
 
+        // Objects that keep their zone or place as it is (regrowthProtectPrefabs: tombstones).
+        private static HashSet<int> ProtectedPrefabs() =>
+            new HashSet<int>(BlotConfig.RegrowthProtectPrefabs.Value.Split(',')
+                .Select(s => s.Trim()).Where(s => s.Length > 0).Select(s => s.GetStableHashCode()));
+
         private static bool IsPlayerMade(ZDO zdo) => zdo.GetLong(ZDOVars.s_creator) != 0L;
 
         private static readonly int PlayerHash = "Player".GetStableHashCode();
@@ -222,8 +227,10 @@ namespace Blot
             var zs = ZoneSystem.instance;
             if (proxy == null || !proxy.IsValid()) return PlaceResult.Unknown;
             var loc = zs.GetLocation(proxy.GetInt(ZDOVars.s_location));
-            if (loc == null || loc.m_prefab == null) return PlaceResult.Unknown;
-            var locName = loc.m_prefab.Name ?? loc.m_prefabName ?? "";
+            if (loc == null || !loc.m_prefab.IsValid) return PlaceResult.Unknown;
+            // Not loc.m_prefab.Name: the game renamed that property in 1.0.32. It fills m_prefabName from it
+            // on every version, so this one build runs on servers from before and after the rename.
+            var locName = loc.m_prefabName ?? "";
             if (skip.Contains(locName)) return PlaceResult.Skipped;
 
             var pos = proxy.GetPosition();
@@ -232,7 +239,10 @@ namespace Blot
 
             float r = Mathf.Max(10f, Mathf.Max(loc.m_exteriorRadius, loc.m_interiorRadius));
             var near = ObjectsWithin(index, pos, r).ToList();
-            if (near.Any(z => z.IsValid() && IsPlayerMade(z))) return PlaceResult.Built;
+            if (near.Any(z => z.IsValid() && (IsPlayerMade(z) || z.GetBool(ZDOVars.s_tamed)))) return PlaceResult.Built;
+            // A tombstone in there holds a player's gear: wait until it has been collected.
+            var keep = ProtectedPrefabs();
+            if (near.Any(z => z.IsValid() && keep.Contains(z.GetPrefab()))) return PlaceResult.Near;
             if (!ignoreOccupancy && near.Any(z => z.IsValid() && z.GetPrefab() == PlayerHash)) return PlaceResult.Near;
             near.RemoveAll(z => z.GetPrefab() == PlayerHash);
 
@@ -358,21 +368,7 @@ namespace Blot
             JobStatus = "Regrowth: looking for player presence";
             yield return null;
 
-            var protectPrefabs = new HashSet<int>(BlotConfig.RegrowthProtectPrefabs.Value.Split(',')
-                .Select(s => s.Trim()).Where(s => s.Length > 0).Select(s => s.GetStableHashCode()));
-
-            var protectedZones = new HashSet<Vector2s>();
-            foreach (var kv in index)
-            {
-                foreach (var z in kv.Value)
-                {
-                    if (!(IsPlayerMade(z) || z.GetBool(ZDOVars.s_tamed) || protectPrefabs.Contains(z.GetPrefab()))) continue;
-                    for (int dx = -1; dx <= 1; dx++)
-                        for (int dy = -1; dy <= 1; dy++)
-                            protectedZones.Add(new Vector2s(kv.Key.x + dx, kv.Key.y + dy));
-                    break;
-                }
-            }
+            var protectedZones = ZonesWithPlayerPresence(index);
 
             var candidates = zs.m_generatedZones.Where(z => InScope(ZoneSystem.GetZonePos(z), radius, center)).ToList();
             int renewed = 0, skippedBuilt = 0, ops = 0;
@@ -397,8 +393,11 @@ namespace Blot
                 JobStatus = $"Regrowth: {queued.Count} zone(s) wait for players to leave";
                 yield return new WaitForSeconds(30f);
                 index = IndexByZone();
+                // Players were near these zones: they may have built, tamed or died there since.
+                protectedZones = ZonesWithPlayerPresence(index);
                 foreach (var zone in queued.ToList())
                 {
+                    if (protectedZones.Contains(zone)) { queued.Remove(zone); skippedBuilt++; continue; }
                     if (ZoneOccupied(zone, ignoreOccupancy)) continue;
                     RegrowZone(zone, index, false);
                     queued.Remove(zone);
@@ -416,6 +415,25 @@ namespace Blot
                 Discord.Admin(":herb: " + msg);
                 AddLog(msg);
             }
+        }
+
+        // Every zone holding a player build, a tamed creature or a tombstone, and its 8 neighbours.
+        private static HashSet<Vector2s> ZonesWithPlayerPresence(Dictionary<Vector2s, List<ZDO>> index)
+        {
+            var keep = ProtectedPrefabs();
+            var zones = new HashSet<Vector2s>();
+            foreach (var kv in index)
+            {
+                foreach (var z in kv.Value)
+                {
+                    if (!(IsPlayerMade(z) || z.GetBool(ZDOVars.s_tamed) || keep.Contains(z.GetPrefab()))) continue;
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dy = -1; dy <= 1; dy++)
+                            zones.Add(new Vector2s(kv.Key.x + dx, kv.Key.y + dy));
+                    break;
+                }
+            }
+            return zones;
         }
 
         private static bool ZoneOccupied(Vector2s zone, bool ignoreOccupancy) =>

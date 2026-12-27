@@ -81,7 +81,7 @@ namespace Blot
             for (int i = 0; i < items.Count; i++)
             {
                 var prefab = items[i].Key;
-                int stack = Math.Max(1, items[i].Value);
+                int stack = Mathf.Clamp(items[i].Value, 1, 9999);    // reported by a client: keep it sane
                 int f = i < flags.Count ? flags[i] : 0;
                 var line = new ScoreLine { Prefab = prefab, Stack = stack };
                 result.Add(line);
@@ -105,13 +105,13 @@ namespace Blot
                     }
                     else
                     {
-                        points = def.Points * stack;
+                        points = (int)Math.Min(int.MaxValue / 1000, (long)def.Points * stack);
                         line.Why = def.Kind;
                     }
                 }
                 else if (Tables.Offerings.DefaultTrophyPoints > 0 && prefab.StartsWith("Trophy", StringComparison.Ordinal))
                 {
-                    points = Tables.Offerings.DefaultTrophyPoints * stack;
+                    points = (int)Math.Min(int.MaxValue / 1000, (long)Tables.Offerings.DefaultTrophyPoints * stack);
                     line.Why = "trophy";
                 }
                 else { line.Why = "not an offering"; continue; }

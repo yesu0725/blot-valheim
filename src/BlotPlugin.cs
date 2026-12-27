@@ -23,7 +23,7 @@ namespace Blot
     {
         public const string Guid = "com.taeguk.valheim.blot";
         public const string ModName = "Blot";
-        public const string Version = "0.3.1";
+        public const string Version = "0.3.2";
 
         public static BlotPlugin Instance { get; private set; }
         public static ManualLogSource Log { get; private set; }

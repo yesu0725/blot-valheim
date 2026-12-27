@@ -34,7 +34,7 @@ votes pass at once when you are the only player.
 
 ## Check that it works
 
-- The log (`BepInEx/LogOutput.log`) shows `Blot 0.3.1 loaded` on both sides, and on the server
+- The log (`BepInEx/LogOutput.log`) shows `Blot 0.3.2 loaded` on both sides, and on the server
   `Blot server active: world …, pool 0, offered 0`.
 - Hover over an Obliterator's lever in game: you should see `Blot - pool 0 | Restock sealed |
   Regrowth sealed`.
